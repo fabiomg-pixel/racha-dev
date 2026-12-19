@@ -109,8 +109,8 @@ function adoptConfigFromLink(){
   const s = q.get("s"), k = q.get("k"), join = q.get("join"), to = q.get("to");
   let changed = false;
   if(s && k){ try{ db.setSbConfig(s, k); }catch(_){} q.delete("s"); q.delete("k"); changed = true; }
-  if(join){ try{ localStorage.setItem("racha.join", join); }catch(_){} q.delete("join"); changed = true; }   // alvo do convite sobrevive ao login
-  if(to === "casal"){ try{ localStorage.setItem("racha.after", to); }catch(_){} q.delete("to"); changed = true; }   // logou pela aba Casal → volta pra ela
+  if(join){ try{ localStorage.setItem("racha-dev.join", join); }catch(_){} q.delete("join"); changed = true; }   // alvo do convite sobrevive ao login
+  if(to === "casal"){ try{ localStorage.setItem("racha-dev.after", to); }catch(_){} q.delete("to"); changed = true; }   // logou pela aba Casal → volta pra ela
   if(changed){
     const qs = q.toString();
     history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
@@ -126,13 +126,13 @@ function authErrorFromUrl(){
   const c = String(code || err || "").toLowerCase(), d = String(desc || "").toLowerCase();
   if(c === "otp_expired" || /expired|invalid/.test(d))
     return "Esse link de acesso já expirou ou já foi usado. Cada pedido novo invalida os anteriores: peça outro e toque no link do e-mail MAIS RECENTE, logo em seguida.";
-  return "O login pelo link falhou: " + (desc || code || err);
+  return "Não foi possível entrar: " + (desc || code || err);
 }
 async function boot(){
   wireHeader(); wireTabs(); wireConfig(); wireCamera();
   AUTH_ERR = authErrorFromUrl();
   if(AUTH_ERR){
-    let after = null; try{ after = localStorage.getItem("racha.after") || new URLSearchParams(location.search).get("to"); }catch(_){}
+    let after = null; try{ after = localStorage.getItem("racha-dev.after") || new URLSearchParams(location.search).get("to"); }catch(_){}
     history.replaceState(null, "", location.pathname + location.search + "#" + (after === "casal" ? "casal" : "grupos"));
   }
   // chegou voltando de um link de login? (token no hash, ou code na query) → depois do login, cai nos Grupos
@@ -146,17 +146,17 @@ async function boot(){
       db.onAuthChange(async (u) => {
         ME = u; PROFILE = u ? await db.getMyProfile() : null; paintAcct();
         if(!u) COUPLE = null;
-        const pending = localStorage.getItem("racha.join");
-        if(ME && pending && location.hash.indexOf("join") < 0){ localStorage.removeItem("racha.join"); return go("join/" + pending); }
-        const after = localStorage.getItem("racha.after");
-        if(ME && after){ localStorage.removeItem("racha.after"); cameFromAuth = false; if(location.hash.replace(/^#\/?/, "") === after) return route(); return go(after); }
+        const pending = localStorage.getItem("racha-dev.join");
+        if(ME && pending && location.hash.indexOf("join") < 0){ localStorage.removeItem("racha-dev.join"); return go("join/" + pending); }
+        const after = localStorage.getItem("racha-dev.after");
+        if(ME && after){ localStorage.removeItem("racha-dev.after"); cameFromAuth = false; if(location.hash.replace(/^#\/?/, "") === after) return route(); return go(after); }
         if(ME && cameFromAuth){ cameFromAuth = false; return go("grupos"); }   // login pelo link → abre os Grupos
         route();
       });
     }catch(e){ console.error("supabase init falhou", e); INIT_ERR = e?.message || String(e); }   // não derruba a aba Racha
-    if(cameFromAuth && !ME && !AUTH_ERR) AUTH_ERR = "O link de acesso chegou, mas o login não se completou. Peça um novo link e toque no e-mail mais recente.";
+    if(cameFromAuth && !ME && !AUTH_ERR) AUTH_ERR = "Não foi possível concluir o login. Volte à tela de acesso e tente novamente.";
   }
-  if(AUTH_ERR && !ME){ let after = null; try{ after = localStorage.getItem("racha.after"); }catch(_){}
+  if(AUTH_ERR && !ME){ let after = null; try{ after = localStorage.getItem("racha-dev.after"); }catch(_){}
     if(after === "casal" && !/^#\/?casal/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#casal"); }
   paintAcct(); route();
 }
@@ -375,7 +375,7 @@ async function launchToGroup(){
   if(r.total <= 0){ toast("Adicione itens com valor primeiro"); return; }
   if(CALC.people.length === 0){ toast("Adicione as pessoas primeiro"); return; }
   if(!db.hasConfig()){ toast("Configure os Grupos (Supabase) em ⚙"); openCfg(); return; }
-  if(!ME){ toast("Entre na sua conta pra lançar no grupo"); localStorage.removeItem("racha.join"); return go("grupos"); }
+  if(!ME){ toast("Entre na sua conta pra lançar no grupo"); localStorage.removeItem("racha-dev.join"); return go("grupos"); }
 
   let groups = [];
   try{ groups = await db.myGroups(); }catch(e){ console.error(e); toast("Não consegui buscar seus grupos"); return; }
@@ -1240,9 +1240,10 @@ function authError(e){
 function renderLogin(where){
   app.innerHTML = `<div class="card">
     <h2>${where === "casal" ? "Entrar no Casal" : "Entrar nos Grupos"}</h2>
-    <p class="mut">${where === "casal" ? "As contas de vocês dois ficam guardadas na nuvem, iguais em qualquer aparelho. " : ""}Coloque seu e-mail; mandamos um link de acesso. Sem senha.</p>
+    ${where === "casal" ? '<p class="mut">As contas de vocês dois ficam guardadas na nuvem, iguais em qualquer aparelho.</p>' : ""}
     ${INIT_ERR ? `<div class="banner warn">${esc(INIT_ERR)}</div>` : ""}
     ${AUTH_ERR ? `<div class="banner warn">${esc(AUTH_ERR)}</div>` : ""}
+    ${db.supportsGoogleSignIn() ? '<button class="btn block" id="loginGoogle">Entrar com Google</button><p class="sm mut" id="googleMsg" role="status"></p><p class="sm mut">Ou receba um link por e-mail.</p>' : ""}
     <label class="fld"><span>Seu e-mail</span><input id="loginEmail" type="email" inputmode="email" placeholder="voce@email.com" autocomplete="email"></label>
     <button class="btn block" id="loginBtn">Enviar acesso por e-mail</button>
     <p class="sm mut" id="loginMsg" style="margin-top:10px"></p>
@@ -1251,12 +1252,34 @@ function renderLogin(where){
       <button class="btn block sec" id="codeBtn">Confirmar código</button>
     </div>
   </div>`;
+  const rememberDestination = () => {
+    if(where === "casal") localStorage.setItem("racha-dev.after", "casal");
+    else localStorage.removeItem("racha-dev.after");
+  };
+  const googleButton = $("#loginGoogle");
+  if(googleButton) googleButton.onclick = async () => {
+    const status = $("#googleMsg");
+    googleButton.disabled = true;
+    status.textContent = "Abrindo o Google…";
+    try{
+      rememberDestination();
+      if(!(await ensureInit())) throw new Error(INIT_ERR || "Não consegui conectar ao Supabase.");
+      await db.signInWithGoogle();
+    }catch(e){
+      if(/provider is not enabled|unsupported provider/i.test(e?.message || "")){
+        status.textContent = "O login com Google ainda não foi ativado. Entre por e-mail.";
+      }else{
+        status.textContent = e?.message || "Não foi possível abrir o Google. Tente novamente.";
+      }
+      googleButton.disabled = false;
+    }
+  };
   let sentEmail = "";
   const send = async () => {
     const email = $("#loginEmail").value.trim();
     if(!/.+@.+\..+/.test(email)){ toast("E-mail inválido"); return; }
     $("#loginBtn").disabled = true; $("#loginMsg").textContent = "Enviando…";
-    try{ if(where === "casal") localStorage.setItem("racha.after", "casal"); else localStorage.removeItem("racha.after"); }catch(_){}
+    try{ rememberDestination(); }catch(_){}
     if(!(await ensureInit())){ $("#loginMsg").textContent = INIT_ERR || "Não consegui conectar ao Supabase."; $("#loginBtn").disabled = false; return; }
     try{
       await db.sendMagicLink(email); sentEmail = email;
@@ -1947,7 +1970,7 @@ async function settleDialog(groupId, t, mById){
 
 async function renderJoin(groupId){
   if(!db.hasConfig()){ return renderNeedConfig(); }
-  if(!ME){ localStorage.setItem("racha.join", groupId); return renderLogin(); }
+  if(!ME){ localStorage.setItem("racha-dev.join", groupId); return renderLogin(); }
   loading("Abrindo convite…");
   let name = "Grupo", ghosts = [];
   try{ [name, ghosts] = await Promise.all([ db.groupNameOf(groupId), db.ghostsOf(groupId) ]); }
@@ -1963,7 +1986,7 @@ async function renderJoin(groupId){
       ? `<p class="sm mut" style="text-align:center;margin-top:14px"><a class="link" id="joinNew">Não sou ${ghosts.length === 1 ? "essa pessoa" : "nenhuma dessas"} — entrar como pessoa nova</a></p>`
       : `<button class="btn block" id="joinNew" style="margin-top:8px">Entrar como ${esc(PROFILE?.name || "novo membro")}</button>`}
     <p class="sm mut" style="text-align:center;margin-top:10px"><a class="link" href="#grupos">cancelar</a></p></div>`;
-  const join = async (claim) => { await guard(() => db.joinGroup(groupId, claim), "Não consegui entrar"); localStorage.removeItem("racha.join");
+  const join = async (claim) => { await guard(() => db.joinGroup(groupId, claim), "Não consegui entrar"); localStorage.removeItem("racha-dev.join");
     const kind = (await db.myGroups().catch(() => [])).find(g => g.id === groupId)?.kind;
     COUPLE = null; toast(kind === "couple" ? "Você entrou no casal ✓" : "Você entrou no grupo ✓"); go(kind === "couple" ? "casal" : `g/${groupId}`); };
   $("#joinNew").onclick = () => join(null);

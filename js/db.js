@@ -3,7 +3,7 @@
 // Racha (calculadora) funciona offline mesmo sem Supabase. Config (URL + chave anon pública)
 // fica no localStorage — a chave anon é pública por design; o RLS é que protege os dados.
 
-const CFG_KEY = "racha.sb";
+const CFG_KEY = "racha-dev.sb";
 let _client = null, _createClient = null;
 
 // Cópia de desenvolvimento: usa o projeto Supabase racha-dev, separado da produção.
@@ -70,7 +70,18 @@ export async function currentUser(){
   return data?.user || null;
 }
 export function onAuthChange(cb){
-  return sb().auth.onAuthStateChange((_e, session) => cb(session?.user || null));
+  return sb().auth.onAuthStateChange((_e, session) => {
+    // O callback do app consulta o Supabase. Rode depois que o Auth liberar o lock da sessão.
+    setTimeout(() => cb(session?.user || null), 0);
+  });
+}
+export function supportsGoogleSignIn(){
+  return getSbConfig()?.url === BAKED.url;
+}
+export async function signInWithGoogle(){
+  if(!supportsGoogleSignIn()) throw new Error("Use a conexão do Racha Dev para entrar com Google.");
+  const redirectTo = new URL("./", location.href).href;
+  return unwrap(await sb().auth.signInWithOAuth({ provider: "google", options: { redirectTo } }));
 }
 // Usa o e-mail exatamente como digitado (só tira espaços e põe em minúsculas). NÃO tira pontos nem "+tag" do
 // Gmail: a conta de cada um no Supabase é a do endereço com que se cadastrou (ex.: fabio.gomes@gmail.com), e

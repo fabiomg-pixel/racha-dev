@@ -1,5 +1,9 @@
 # Racha Dev
 
-Cópia de desenvolvimento do Racha, configurada para usar o projeto Supabase `racha-dev`.
+Cópia de desenvolvimento do app Racha. Este repositório publica uma cópia independente em GitHub Pages e usa o backend de teste Supabase `racha-dev`.
 
-O site é servido pelo GitHub Pages; o repositório original `fabiomg-pixel/racha` não é alterado.
+- Site: https://fabiomg-pixel.github.io/racha-dev/
+- Repositório original: https://github.com/fabiomg-pixel/racha
+- Backend de teste: `vtxadqucsndpdvwixica` (separado da produção)
+
+O `anon`/publishable key no cliente é pública por projeto; as tabelas usam Row Level Security.

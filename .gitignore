@@ -1,0 +1,15 @@
+# OS
+.DS_Store
+
+# Supabase local (gerado por `supabase init`)
+.branches
+.temp
+supabase/.temp
+
+# Logs / env
+*.log
+.env
+.env.*
+
+# Segredos locais (chaves VAPID)
+supabase/SEGREDOS.local.txt

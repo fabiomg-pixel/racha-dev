@@ -3,14 +3,14 @@
 //  • Casal  = livro-razão do casal NA NUVEM (Supabase, grupo kind="couple"): igual em todo aparelho, os dois lançam
 //  • Grupos = livro-razão multiusuário (Supabase): saldo acumulado, acerto por Pix
 // Pontes: o resultado do Racha pode ir pro Casal ("Guardar no casal") ou virar despesa de um grupo.
-import * as db from "./db.js";
+import * as db from "./db.js?v=google-login";
 import { ocrImage, ocrConfigured, ocrError, fileToImage } from "./ocr.js";
 import { computeShares, allocateByWeights } from "./split.js";
 import { simplifyDebts, netFromRows } from "./ledger.js";
 import { buildPixPayload } from "./pix.js";
 import { parseBill, billCheck } from "./parse.js";
 import { localOCR } from "./ocr-local.js";
-import { pushStatus, enablePush, disablePush } from "./push.js";
+import { pushStatus, enablePush, disablePush } from "./push.js?v=google-login";
 import { parseMoney, brl } from "./money.js";
 import { buildExpense, entryNet, ledgerBalances, coupleSummary, createStore, removeEntry, toRpcPayload, ledgerFromCloud, expandSeries, dueEntries, countUntil, addDays, todayISO, encodePlace, placeText, parseSeries } from "./model.js";
 

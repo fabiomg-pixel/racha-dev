@@ -1,6 +1,6 @@
 // Notificação push (Web Push): inscreve/desinscreve ESTE aparelho. Quem manda é a Edge Function "notify".
 // Desligar = remover a inscrição; sem inscrição o servidor não tem pra onde avisar.
-import { sb, currentUser } from "./db.js";
+import { sb, currentUser } from "./db.js?v=google-login";
 
 export const VAPID_PUBLIC = "BA7oBNQW5F_2HWTZ5Mqb3fdgF2ZXa1EVgMs_rbuFIm3p6thqd2kA7bOObIITN99qeUEcQWV5d2CQtdErJfLqing";   // chave pública (a privada fica só nos secrets do Supabase)
 
